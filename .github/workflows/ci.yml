@@ -1,0 +1,37 @@
+name: Vega IoT CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  static-analysis:
+    name: Cppcheck Static Analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y cppcheck
+      - run: cppcheck --enable=warning,style,performance,portability --suppress=missingIncludeSystem --inline-suppr --error-exitcode=0 firmware/main/main.c
+
+  build-esp32:
+    name: Build Signed ESP32 Firmware (ESP-IDF v5.4)
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:v5.4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare ephemeral secrets & certs
+        run: |
+          cp firmware/main/config_secrets.h.example firmware/main/config_secrets.h
+          mkdir -p firmware/main/certs
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout firmware/main/certs/node-01.key -out firmware/main/certs/node-01.crt -days 1 -subj "/CN=ci-node"
+          cp firmware/main/certs/node-01.crt firmware/main/certs/ca.crt
+          espsecure.py generate_signing_key --version 1 firmware/secure_boot_signing_key.pem
+      - name: Build firmware
+        working-directory: firmware
+        run: |
+          . $IDF_PATH/export.sh
+          idf.py set-target esp32
+          idf.py build

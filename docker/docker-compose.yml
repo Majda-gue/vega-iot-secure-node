@@ -1,0 +1,76 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: vega-mosquitto
+    restart: unless-stopped
+    ports:
+      - "8883:8883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/acl.conf:/mosquitto/config/acl.conf:ro
+      - ../certs/ca.crt:/mosquitto/certs/ca.crt:ro
+      - ../certs/server.crt:/mosquitto/certs/server.crt:ro
+      - ../certs/server.key:/mosquitto/certs/server.key:ro
+      - mosquitto_data:/mosquitto/data
+
+  influxdb:
+    image: influxdb:2.7
+    container_name: vega-influxdb
+    restart: unless-stopped
+    ports:
+      - "8086:8086"
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: "${INFLUX_PASSWORD}"
+      DOCKER_INFLUXDB_INIT_ORG: vega
+      DOCKER_INFLUXDB_INIT_BUCKET: iot_telemetry
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: "${INFLUX_TOKEN}"
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+
+  telegraf:
+    image: telegraf:1.32
+    container_name: vega-telegraf
+    restart: unless-stopped
+    depends_on:
+      - mosquitto
+      - influxdb
+    environment:
+      INFLUX_TOKEN: "${INFLUX_TOKEN}"
+    volumes:
+      - ./telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
+      - ../certs/ca.crt:/etc/telegraf/certs/ca.crt:ro
+      - ../certs/telegraf.crt:/etc/telegraf/certs/telegraf.crt:ro
+      - ../certs/telegraf.key:/etc/telegraf/certs/telegraf.key:ro
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: vega-grafana
+    restart: unless-stopped
+    depends_on:
+      - influxdb
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_PASSWORD}"
+    volumes:
+      - grafana_data:/var/lib/grafana
+
+  ota_server:
+    image: nginx:alpine
+    container_name: vega-ota
+    restart: unless-stopped
+    ports:
+      - "8443:8443"
+    volumes:
+      - ./ota_server/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./ota_server:/usr/share/nginx/html:ro
+      - ../certs/server.crt:/etc/nginx/certs/server.crt:ro
+      - ../certs/server.key:/etc/nginx/certs/server.key:ro
+
+volumes:
+  mosquitto_data:
+  influxdb_data:
+  grafana_data:

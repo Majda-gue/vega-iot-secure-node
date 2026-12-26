@@ -1,0 +1,13 @@
+certs/
+firmware/main/certs/
+*.key
+*.pem
+*.crt
+firmware/build/
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/main/config_secrets.h
+firmware/secure_boot_signing_key.pem
+docker/ota_server/*.bin
+docker/.env
+.env
