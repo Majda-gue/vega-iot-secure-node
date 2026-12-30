@@ -9,8 +9,7 @@ Industrial-grade secure IoT node PoC by **Vega Engineering** demonstrating end-t
 
 ## Architecture
 
-`ESP32 (ESP-WROOM-32, ESP-IDF v5.4.5)` -> **mTLS TLSv1.2 `:8883`** -> `Mosquitto 2 (ACL)` -> **TLSv1.3 `:8883`** -> `Telegraf 1.32` -> `InfluxDB 2.7` -> `Grafana 11`  
-`ESP32` <- **HTTPS `:8443` (private CA, signed ECDSA `.bin`)** <- `Nginx OTA Server`
+![Secure IoT Architecture – ESP32](docs/architecture.png)
 
 ## Verified PoC Results
 
@@ -19,6 +18,10 @@ Industrial-grade secure IoT node PoC by **Vega Engineering** demonstrating end-t
 - **Live telemetry:** DHT11 `23-24 C`, `44-46 % RH` | HC-SR04 `11.0-174 cm` | Deep Sleep `30 s` (~39 s cycle)
 - **Remote command:** retained MQTT mTLS JSON (`servo_angle`, `led`, `buzzer_ms`)
 - **Signed OTA:** **`1.0.0 (boot=83) -> 1.1.0 (boot=1)` in 21 s**, zero USB cable (`HTTP 200`, `983,028 bytes`, **38% free**)
+
+- **Live telemetry:** DHT11 `22-24 °C`, `44-48 % RH` | HC-SR04 `8.39-174 cm` | Deep Sleep `30 s` (~`39 s` cycle)
+
+> See all hardware photos, live Grafana captures, and OTA cutover evidence in [`docs/README.md`](docs/README.md).
 
 ## Cyber Resilience Act (EU 2024/2847) Alignment
 
@@ -41,6 +44,23 @@ Industrial-grade secure IoT node PoC by **Vega Engineering** demonstrating end-t
 | Servo (SG90) | `V5` / `G13` / `GND` | Use external 5 V supply for extended demos |
 | LED / Buzzer | `G25` (`220 Ohm`) / `G26` | Local alarm `< 15 cm` & remote MQTT cmd |
 
+## Key Engineering Challenges Solved
+
+- **DHT11 boot read failures:** Early polling (~60 ms post-boot) and push-pull release caused timeouts. Fixed with 1.5 s stabilization, open-drain + internal pull-up, true microsecond timing (`esp_timer_get_time()`), retry logic, and step-level diagnostics.
+- **HC-SR04 high-impedance divider:** With only `1 MΩ` resistors on the bench, the ESP32 internal ~45 kΩ pulldown on `G18` attenuated echoes to ~0.2 V. Disabling the internal pulldown with a `1 MΩ / 2×1 MΩ` divider restored clean `3.33 V` pulses (`8.39–174 cm`).
+- **ECDSA signing on ESP32 rev v1.0:** Aligned `sdkconfig.defaults` and CI with `CONFIG_SECURE_SIGNED_APPS_ECDSA_SCHEME=y` and `espsecure.py --version 1` (software verification without burning eFuses).
+- **Windows 11 Mobile Hotspot routing to Docker:** Fixed WSL 2 / hotspot isolation with `netsh interface portproxy` (`192.168.137.1:{8883,8443} -> 127.0.0.1`), firewall rules, and `Restart-Service iphlpsvc`.
+
+## Repository Structure
+
+```text
+.
+├── .github/workflows/ci.yml        # Cppcheck + ESP-IDF v5.4 signed build (ephemeral keys)
+├── docker/                         # Mosquitto mTLS/ACL, Telegraf, InfluxDB, Grafana, Nginx OTA
+├── docs/                           # Architecture diagram & live verification captures
+├── firmware/                       # ESP-IDF v5.4.5 app, dual OTA partitions, sdkconfig.defaults
+└── scripts/gen_certs.sh            # Local private CA & X.509 certificate generator
+
 ## Quick Start
 
 1. **PKI (Git Bash):** `bash scripts/gen_certs.sh`
@@ -52,5 +72,5 @@ Industrial-grade secure IoT node PoC by **Vega Engineering** demonstrating end-t
 
 ## Author
 
-**Majda Guennaoui** ? Embedded Systems Engineer & Founder of **Vega Engineering**  
+**Majda Guennaoui** — Embedded Systems Engineer & Founder of **Vega Engineering**  
 GitHub: [@Majda-gue](https://github.com/Majda-gue)
