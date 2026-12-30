@@ -266,7 +266,7 @@ static void handle_ota_json(const char *payload, int len) {
     if (cJSON_IsString(url) && cJSON_IsString(ver) && strcmp(ver->valuestring, FW_VERSION) != 0) {
         strncpy(s_ota_url, url->valuestring, sizeof(s_ota_url) - 1);
         s_ota_url[sizeof(s_ota_url) - 1] = '\0';
-        ESP_LOGW(TAG, "OTA demandee vers v%s (%s)", ver->valuestring, s_ota_url);
+        ESP_LOGW(TAG, "OTA requested to v%s (%s)", ver->valuestring, s_ota_url);
         xEventGroupSetBits(s_net_events, OTA_REQUESTED_BIT);
     }
     cJSON_Delete(root);
@@ -280,7 +280,7 @@ static void mqtt_event_handler(void *arg, esp_event_base_t base, int32_t id, voi
 
     switch ((esp_mqtt_event_id_t)id) {
         case MQTT_EVENT_CONNECTED:
-            ESP_LOGI(TAG, "MQTT mTLS connecte");
+            ESP_LOGI(TAG, "MQTT mTLS connected");
             esp_mqtt_client_subscribe(ev->client, topic_cmd, 1);
             esp_mqtt_client_subscribe(ev->client, topic_ota, 1);
             xEventGroupSetBits(s_net_events, MQTT_CONNECTED_BIT);
@@ -295,7 +295,7 @@ static void mqtt_event_handler(void *arg, esp_event_base_t base, int32_t id, voi
             }
             break;
         case MQTT_EVENT_ERROR:
-            ESP_LOGE(TAG, "Erreur MQTT/TLS");
+            ESP_LOGE(TAG, "MQTT/TLS error");
             break;
         default:
             break;
@@ -326,7 +326,7 @@ static bool mqtt_start_mtls(void) {
 }
 
 static void perform_signed_ota(const char *url) {
-    ESP_LOGW(TAG, "Telechargement OTA securise : %s", url);
+    ESP_LOGW(TAG, "Secure OTA download: %s", url);
     esp_http_client_config_t http_cfg = {
         .url = url,
         .cert_pem = ca_crt_start,
@@ -337,12 +337,12 @@ static void perform_signed_ota(const char *url) {
     };
     esp_err_t ret = esp_https_ota(&ota_cfg);
     if (ret == ESP_OK) {
-        ESP_LOGI(TAG, "OTA verifiee (signature OK). Redemarrage...");
+        ESP_LOGI(TAG, "OTA verified (signature OK). Rebooting...");
         buzzer_beep(150);
         vTaskDelay(pdMS_TO_TICKS(200));
         esp_restart();
     } else {
-        ESP_LOGE(TAG, "Echec OTA (%s) - firmware actuel conserve", esp_err_to_name(ret));
+        ESP_LOGE(TAG, "OTA failed (%s) - keeping current firmware", esp_err_to_name(ret));
     }
 }
 
@@ -387,7 +387,7 @@ void app_main(void) {
 
     if (wifi_connect() && mqtt_start_mtls()) {
         if (pending_verify) {
-            ESP_LOGI(TAG, "Self-test OK -> validation OTA (annulation rollback)");
+            ESP_LOGI(TAG, "Self-test OK -> confirming OTA (rollback cancelled)");
             esp_ota_mark_app_valid_cancel_rollback();
         }
 
@@ -414,7 +414,7 @@ void app_main(void) {
             perform_signed_ota(s_ota_url);
         }
     } else if (pending_verify) {
-        ESP_LOGE(TAG, "Self-test KO apres OTA -> rollback automatique !");
+        ESP_LOGE(TAG, "Self-test failed after OTA -> automatic rollback!");
         esp_ota_mark_app_invalid_rollback_and_reboot();
     }
 
