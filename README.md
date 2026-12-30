@@ -56,9 +56,10 @@ Industrial-grade secure IoT node PoC by **Vega Engineering** demonstrating end-t
 1. **PKI (Git Bash):** `bash scripts/gen_certs.sh`
 2. **Backend:** `cp docker/.env.example docker/.env` (set strong credentials) then `cd docker && docker compose up -d`  
    *Windows 11 Mobile Hotspot tip:* forward `192.168.137.1:{8883,8443} -> 127.0.0.1:{8883,8443}` via `netsh interface portproxy`; run `Restart-Service iphlpsvc` (Admin) if the hotspot restarts.
-3. **Firmware:** copy `firmware/main/config_secrets.h.example` to `config_secrets.h`, generate signing key (`espsecure.py generate_signing_key --version 1 firmware/secure_boot_signing_key.pem`), then `idf.py set-target esp32 && idf.py build && idf.py -p COM3 -b 115200 flash monitor`.
-4. **Remote cmd:** publish retained JSON `{"servo_angle":90,"buzzer_ms":300}` to `vega/vega-node-01/cmd` (clear with `-r -n`).
-5. **Signed OTA:** bump `FW_VERSION` to `"1.1.0"`, run `idf.py build`, copy `.bin` to `docker/ota_server/vega_iot_v1.1.0.bin`, publish `{"version":"1.1.0","url":"https://192.168.137.1:8443/vega_iot_v1.1.0.bin"}` to `vega/vega-node-01/ota` (clear with `-r -n`).
+3. **Local endpoints:** **Grafana** `http://localhost:3000` (configure InfluxDB Flux datasource, org `vega`, bucket `iot_telemetry`), **InfluxDB** `http://localhost:8086`, **Mosquitto mTLS** `:8883`, **Nginx OTA HTTPS** `:8443`.
+4. **Firmware:** copy `firmware/main/config_secrets.h.example` to `config_secrets.h`, generate signing key (`espsecure.py generate_signing_key --version 1 firmware/secure_boot_signing_key.pem`), then `idf.py set-target esp32 && idf.py build && idf.py -p COM3 -b 115200 flash monitor`.
+5. **Remote cmd:** publish retained JSON `{"servo_angle":90,"buzzer_ms":300}` to `vega/vega-node-01/cmd` (clear with `-r -n`).
+6. **Signed OTA:** bump `FW_VERSION` to `"1.1.0"`, run `idf.py build`, copy `.bin` to `docker/ota_server/vega_iot_v1.1.0.bin`, publish `{"version":"1.1.0","url":"https://192.168.137.1:8443/vega_iot_v1.1.0.bin"}` to `vega/vega-node-01/ota` (clear with `-r -n`).
 
 ## Author
 
