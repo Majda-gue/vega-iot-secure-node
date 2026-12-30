@@ -51,16 +51,6 @@ Industrial-grade secure IoT node PoC by **Vega Engineering** demonstrating end-t
 - **ECDSA signing on ESP32 rev v1.0:** Aligned `sdkconfig.defaults` and CI with `CONFIG_SECURE_SIGNED_APPS_ECDSA_SCHEME=y` and `espsecure.py --version 1` (software verification without burning eFuses).
 - **Windows 11 Mobile Hotspot routing to Docker:** Fixed WSL 2 / hotspot isolation with `netsh interface portproxy` (`192.168.137.1:{8883,8443} -> 127.0.0.1`), firewall rules, and `Restart-Service iphlpsvc`.
 
-## Repository Structure
-
-```text
-.
-├── .github/workflows/ci.yml        # Cppcheck + ESP-IDF v5.4 signed build (ephemeral keys)
-├── docker/                         # Mosquitto mTLS/ACL, Telegraf, InfluxDB, Grafana, Nginx OTA
-├── docs/                           # Architecture diagram & live verification captures
-├── firmware/                       # ESP-IDF v5.4.5 app, dual OTA partitions, sdkconfig.defaults
-└── scripts/gen_certs.sh            # Local private CA & X.509 certificate generator
-
 ## Quick Start
 
 1. **PKI (Git Bash):** `bash scripts/gen_certs.sh`
