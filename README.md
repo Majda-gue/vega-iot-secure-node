@@ -15,12 +15,10 @@ Industrial-grade secure IoT node PoC by **Vega Engineering** demonstrating end-t
 
 - **Node mTLS:** `TLSv1.2` (`ECDHE-RSA-AES256-GCM-SHA384`), identity `vega-node-01`
 - **Telegraf mTLS:** `TLSv1.3` (`TLS_AES_256_GCM_SHA384`), identity `vega-telegraf`
-- **Live telemetry:** DHT11 `23-24 C`, `44-46 % RH` | HC-SR04 `11.0-174 cm` | Deep Sleep `30 s` (~39 s cycle)
 - **Remote command:** retained MQTT mTLS JSON (`servo_angle`, `led`, `buzzer_ms`)
 - **Signed OTA:** **`1.0.0 (boot=83) -> 1.1.0 (boot=1)` in 21 s**, zero USB cable (`HTTP 200`, `983,028 bytes`, **38% free**)
-
 - **Live telemetry:** DHT11 `22-24 °C`, `44-48 % RH` | HC-SR04 `8.39-174 cm` | Deep Sleep `30 s` (~`39 s` cycle)
-
+  
 > See all hardware photos, live Grafana captures, and OTA cutover evidence in [`docs/README.md`](docs/README.md).
 
 ## Cyber Resilience Act (EU 2024/2847) Alignment
